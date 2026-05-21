@@ -300,37 +300,81 @@ function oneWayANOVA(groups) {
     for (let j=i+1; j<groups.length; j++) {
       const ni=groups[i].values.length, nj=groups[j].values.length;
       const mi=Stats.mean(groups[i].values), mj=Stats.mean(groups[j].values);
-      const se_t = Math.sqrt(msWithin/2*(1/ni+1/nj));
-      const diff = mi-mj;
-      const q_obs= Math.abs(diff)/Math.sqrt(msWithin/2);
-      const p_adj= tukeyPVal(q_obs, groups.length, dfWithin);
+      const se_t = Math.sqrt(msWithin * 0.5 * (1/ni + 1/nj));
+      const diff = mi - mj;
+      // q statistic: |diff| / sqrt(MSwithin / 2 * (1/ni + 1/nj)) -- Tukey-Kramer for unequal n
+      const q_obs = Math.abs(diff) / se_t;
+      const p_adj = tukeyPVal(q_obs, groups.length, dfWithin);
+      const q_crit_pair = tukeyQ(groups.length, dfWithin, 0.05);
       tukey.push({ comp:`${groups[i].label} vs ${groups[j].label}`,
-                   diff, ciLo: diff-q_crit*se_t, ciHi: diff+q_crit*se_t, pAdj: p_adj });
+                   diff, ciLo: diff - q_crit_pair*se_t, ciHi: diff + q_crit_pair*se_t, pAdj: p_adj });
     }
   }
   return { groups, gMean, ssBetween, ssWithin, dfBetween, dfWithin,
            msBetween, msWithin, f, p, tukey, msWithin };
 }
 
-// Tukey critical value approximation
-function tukeyQ(k, df, alpha=0.05) {
-  // Approximation table interpolation (k=2..8, df large)
-  const table = {
-    2:[2.77,2.92,3.08,3.23,3.31,3.40], 3:[3.31,3.53,3.77,3.95,4.05,4.17],
-    4:[3.63,3.90,4.20,4.40,4.53,4.65], 5:[3.86,4.17,4.50,4.73,4.89,5.03],
-    6:[4.03,4.37,4.73,4.97,5.15,5.31], 7:[4.17,4.52,4.90,5.15,5.35,5.51],
-    8:[4.29,4.65,5.05,5.31,5.53,5.70]
-  };
-  const dfIdx = [6,10,20,40,100,Infinity];
-  const ki = Math.min(Math.max(k,2),8);
-  const row = table[ki] || table[8];
-  for (let i=0; i<dfIdx.length; i++) if (df <= dfIdx[i]) return row[i];
-  return row[row.length-1];
+// ── Tukey studentized range distribution (proper implementation) ──────────
+// CDF of studentized range q with k groups and df degrees of freedom
+// Uses numerical integration (Simpson's rule) over the normal distribution
+function tukeyRangeCDF(q, k, df) {
+  if (q <= 0) return 0;
+  if (k < 2 || df < 1) return NaN;
+  // P(Q <= q) = k * integral_{-inf}^{inf} phi(x) * [Phi(x+q) - Phi(x)]^{k-1} dx
+  // Weighted by chi-square factor for finite df via another integral
+  // For large df (>200), use normal approximation directly
+  if (df > 200) return tukeyRangeCDFNormal(q, k);
+  // Full integration over chi distribution for finite df
+  // P(Q<=q) = integral_0^inf f_chi(t,df) * G(q*sqrt(t/df), k) dt
+  // where G(u,k) = k * integral phi(x)[Phi(x+u)-Phi(x)]^{k-1} dx
+  const nSteps = 80;
+  // Integrate over t = chi^2/df in [0, upper], upper where chi density is negligible
+  const upper = 6; // df*upper is upper limit for chi2
+  const dt = upper / nSteps;
+  let sum = 0;
+  for (let i = 0; i <= nSteps; i++) {
+    const t = (i + 0.5) * dt;
+    const u = q / Math.sqrt(t); // scaled q
+    const gVal = tukeyRangeCDFNormal(u, k);
+    // chi density for t = chi2/df: f(t*df)*df = chi2PDF(t*df, df)*df
+    const x = t * df;
+    const chi2pdf = Math.exp((df/2-1)*Math.log(x) - x/2 - Stats._lgamma(df/2) - (df/2)*Math.log(2));
+    sum += gVal * chi2pdf * df * dt;
+  }
+  return Math.min(1, Math.max(0, sum));
 }
+
+// CDF assuming infinite df (normal-based)
+function tukeyRangeCDFNormal(q, k) {
+  if (q <= 0) return 0;
+  const nSteps = 60;
+  const lo = -5, hi = 5, dz = (hi - lo) / nSteps;
+  let sum = 0;
+  for (let i = 0; i <= nSteps; i++) {
+    const z = lo + i * dz;
+    const w = (i === 0 || i === nSteps) ? 1 : (i % 2 === 0 ? 2 : 4);
+    const phi = Stats.normPDF(z);
+    const Phi = Stats.normCDF(z);
+    const Phiq = Stats.normCDF(z + q);
+    sum += w * phi * Math.pow(Phiq - Phi, k - 1);
+  }
+  return Math.min(1, Math.max(0, k * sum * dz / 3));
+}
+
+// p-value: P(Q > q_obs) = 1 - CDF(q_obs)
 function tukeyPVal(q, k, df) {
-  // Approximate using F-dist: p_tukey ~ 2 * P(F(1,df) > q^2/2) ... rough
-  const f = q*q/2;
-  return Math.min(1, (k-1) * Stats.fPValue(f, 1, df));
+  return Math.min(1, Math.max(0, 1 - tukeyRangeCDF(q, k, df)));
+}
+
+// Critical value via bisection on CDF
+function tukeyQ(k, df, alpha=0.05) {
+  let lo = 0, hi = 10;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (1 - tukeyRangeCDF(mid, k, df) > alpha) lo = mid; else hi = mid;
+    if (hi - lo < 1e-4) break;
+  }
+  return (lo + hi) / 2;
 }
 
 // ── Descriptive Statistics ───────────────────────────────────────────────
