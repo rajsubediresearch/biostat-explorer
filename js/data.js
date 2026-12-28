@@ -1,165 +1,68 @@
-/**
- * BioStat Explorer — data.js
- * Sample datasets + CSV/Excel parsing + data state management
- */
+/* BioStat Explorer: reading data and deciding what each column is.
+ * A dataset is {name, file, n, cols: [column]}; a column is
+ * {name, raw: [string|null], type: 'num'|'cat'|'skip', levels: [string], val: [number|string|null], note} */
+(function (root) {
+'use strict';
+const D = {};
+const NA = new Set(['', 'na', 'n/a', '#n/a', 'nan', 'null', 'none given', '.', '-']);
+const NUM = /^[-+]?(\d{1,3}(,\d{3})+|\d+)?(\.\d*)?([eE][-+]?\d+)?$/;
+const toNum = s => s != null && NUM.test(s) && /\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
 
-// ── Seeded RNG ────────────────────────────────────────────────────────────
-function mulberry32(a) {
-  return function() {
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    var t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-function makeRNG(seed) { return mulberry32(seed); }
-
-function rnorm(rng, mu=0, sigma=1) {
-  // Box-Muller
-  const u1 = rng(), u2 = rng();
-  return mu + sigma * Math.sqrt(-2*Math.log(u1)) * Math.cos(2*Math.PI*u2);
-}
-function rbinom(rng, n, p) {
-  let s=0; for(let i=0;i<n;i++) if(rng()<p) s++; return s;
-}
-function sample(rng, arr, n, replace=true, probs=null) {
-  const out = [];
-  for (let i=0;i<n;i++) {
-    if (!probs) { out.push(arr[Math.floor(rng()*arr.length)]); continue; }
-    const r=rng(); let cum=0;
-    for (let j=0;j<probs.length;j++) { cum+=probs[j]; if(r<=cum){out.push(arr[j]);break;} }
-    if(out.length<i+1) out.push(arr[arr.length-1]);
-  }
-  return out;
-}
-function plogis(x) { return 1/(1+Math.exp(-x)); }
-
-// ── Sample datasets ───────────────────────────────────────────────────────
-function makeEpiData() {
-  const rng = makeRNG(42), n = 300;
-  const data = [];
-  for (let i=0;i<n;i++) {
-    const age      = Math.round(rnorm(rng,45,15));
-    const sex      = rng()<0.5 ? 'Male' : 'Female';
-    const bmi      = +rnorm(rng,26,5).toFixed(1);
-    const smk      = sample(rng,['Never','Former','Current'],1,true,[0.5,0.3,0.2])[0];
-    const vacc     = rbinom(rng,1,0.65);
-    const sbp      = Math.round(110 + 0.4*age + 3*(sex==='Male') + 0.8*bmi + 5*(smk==='Current') + rnorm(rng,0,10));
-    const disease  = rbinom(rng,1, plogis(-3+0.03*age+0.5*(smk==='Current')-0.8*vacc));
-    let severity;
-    if (sbp < 120) severity='Normal';
-    else if (sbp < 140) severity='Pre-hypertensive';
-    else severity='Hypertensive';
-    const transport= sample(rng,['Walk','Bike','Car','Transit'],1,true,[0.2,0.15,0.4,0.25])[0];
-    data.push({ age, sex, bmi, smoking:smk, vaccinated:vacc, sbp, disease, severity, transport });
-  }
-  return data;
-}
-
-function makeClinicalData() {
-  const rng = makeRNG(99), n = 250;
-  const data = [];
-  for (let i=0;i<n;i++) {
-    const trt       = sample(rng,['Control','DrugA','DrugB'],1)[0];
-    const age       = Math.round(rnorm(rng,55,12));
-    const weight    = +rnorm(rng,75,15).toFixed(1);
-    const chol      = Math.round(180+0.3*age+2*(trt==='Control')+rnorm(rng,0,20));
-    const bp_change = +((-5*(trt==='DrugA')-8*(trt==='DrugB')+0.1*age+rnorm(rng,0,5))).toFixed(1);
-    const recovered = rbinom(rng,1,plogis(-1+1.2*(trt==='DrugA')+1.8*(trt==='DrugB')-0.02*age));
-    let outcome_cat;
-    if (bp_change < -5) outcome_cat='Improved';
-    else if (bp_change <= 0) outcome_cat='Stable';
-    else outcome_cat='Worsened';
-    data.push({ treatment:trt, age, weight, cholesterol:chol, bp_change, recovered, outcome_cat });
-  }
-  return data;
-}
-
-const SAMPLE_DATASETS = {
-  'Epidemiology Dataset (n=300)':   makeEpiData(),
-  'Clinical Trial Dataset (n=250)': makeClinicalData()
+// Delimited text following the CSV rules: quotes, doubled quotes, line breaks inside quotes
+D.parse = function (text, sep) {
+  const rows = []; let row = [], cur = '', q = false, was = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"' && !cur.trim()) { q = true; was = true; cur = ''; }
+    else if (c === sep) { row.push(was ? cur : cur.trim()); cur = ''; was = false; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(was ? cur : cur.trim()); if (row.length > 1 || row[0] !== '') rows.push(row); row = []; cur = ''; was = false; }
+    else cur += c; }
+  row.push(was ? cur : cur.trim()); if (row.length > 1 || row[0] !== '') rows.push(row); return rows;
 };
+D.sniff = text => { const l = text.split(/\r?\n/).filter(x => x.trim()).slice(0, 20); let best = ',', top = 0; for (const s of ['\t', ';', '|']) { const c = l.map(x => D.parse(x, s)[0]?.length || 0); if (c[0] > 1 && c.every(v => v === c[0])) return s; } for (const s of [',', '\t', ';', '|']) { const c = l.map(x => D.parse(x, s)[0]?.length || 0), m = c[0]; if (m > 1 && c.filter(v => v === m).length / c.length > .7 && m > top) { top = m; best = s; } } return best; };
 
-// ── Data State ────────────────────────────────────────────────────────────
-const DataStore = {
-  current: null,
-  name: '',
-
-  load(name) {
-    this.current = SAMPLE_DATASETS[name];
-    this.name = name;
-    this._notify();
-  },
-
-  loadFromCSV(text, sep=',') {
-    const lines = text.trim().split(/\r?\n/);
-    const header = lines[0].split(sep).map(h=>h.trim().replace(/^"|"$/g,''));
-    const data = lines.slice(1).filter(l=>l.trim()).map(line => {
-      const vals = parseCSVLine(line, sep);
-      const row = {};
-      header.forEach((h,i) => {
-        let v = vals[i]?.trim().replace(/^"|"$/g,'') ?? '';
-        if (v === '' || v === 'NA' || v === 'N/A' || v === 'null') v = null;
-        row[h] = v;
-      });
-      return row;
-    });
-    // Auto-convert numeric columns
-    header.forEach(h => {
-      const vals = data.map(r=>r[h]).filter(v=>v!=null);
-      const nums = vals.map(Number).filter(v=>!isNaN(v));
-      if (nums.length === vals.length && nums.length > 0) {
-        data.forEach(r => { if(r[h]!=null) r[h] = +r[h]; });
-      }
-    });
-    this.current = data;
-    this.name = 'Uploaded file';
-    this._notify();
-  },
-
-  _listeners: [],
-  on(fn) { this._listeners.push(fn); },
-  _notify() { this._listeners.forEach(fn=>fn(this.current)); },
-
-  cols()    { return this.current ? Object.keys(this.current[0]) : []; },
-  numCols() { return this.cols().filter(c => typeof this.current[0][c] === 'number' ||
-              this.current.some(r=>r[c]!=null&&!isNaN(+r[c])&&typeof r[c]!=='string')); },
-  catCols() { return this.cols().filter(c => !this.numCols().includes(c)); },
-
-  getCol(col) {
-    if (!this.current) return [];
-    return this.current.map(r=>r[col]);
-  },
-  getNumCol(col) {
-    return this.getCol(col).map(Number).filter(v=>!isNaN(v));
-  }
+const ORDERS = [['no', 'yes'], ['false', 'true'], ['never', 'former', 'current'], ['never', 'ex', 'current'], ['low', 'medium', 'high'], ['low', 'middle', 'high'], ['low', 'moderate', 'high'], ['none', 'mild', 'moderate', 'severe'], ['mild', 'moderate', 'severe'], ['poor', 'fair', 'good', 'very good', 'excellent'], ['control', 'treatment'], ['placebo', 'treatment'], ['normal', 'pre-hypertensive', 'hypertensive'], ['worsened', 'stable', 'improved']];
+function orderLevels(u) {
+  if (u.every(v => toNum(v) != null)) return u.sort((a, b) => toNum(a) - toNum(b));
+  const low = u.map(v => v.toLowerCase()); for (const o of ORDERS) if (low.every(v => o.includes(v))) return u.sort((a, b) => o.indexOf(a.toLowerCase()) - o.indexOf(b.toLowerCase()));
+  const k = low.findIndex(v => /^(control|placebo|reference|unexposed)$/.test(v)), s = u.slice().sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); if (k >= 0) { const r = u[k]; return [r, ...s.filter(v => v !== r)]; } return s;
+}
+D.setType = function (c, type, levels) { // (re)derive the values used in analyses
+  c.type = type; if (type === 'num') { c.val = c.raw.map(toNum); c.levels = []; }
+  else { c.val = c.raw.slice(); const u = [...new Set(c.raw.filter(v => v != null))]; c.levels = levels && levels.filter(v => u.includes(v)).length === u.length ? levels.filter(v => u.includes(v)) : orderLevels(u); }
+  c.missing = c.val.filter(v => v == null).length; c.lost = type === 'num' ? c.raw.filter((v, i) => v != null && c.val[i] == null).length : 0;
 };
-
-function parseCSVLine(line, sep=',') {
-  const result = [], re = /("(?:[^"]|"")*"|[^,\t;]*)/g;
-  let m;
-  while ((m = re.exec(line)) !== null) {
-    if (m.index === re.lastIndex) re.lastIndex++;
-    result.push(m[1]);
+function guess(c, n) {
+  const v = c.raw.filter(x => x != null), u = new Set(v), nums = v.filter(x => toNum(x) != null), zero = v.some(x => /^0\d/.test(x)); c.note = '';
+  if (!v.length) { c.note = 'Empty column'; return 'skip'; }
+  if (u.size === 1) c.note = 'Only one value';
+  if (nums.length === v.length && !zero) {
+    if (u.size <= 2) return 'cat';
+    if (/(^|[^a-z])(id|no|number)$/i.test(c.name) && u.size === v.length) { c.note = 'Looks like an ID'; return 'skip'; }
+    if (u.size <= 5 && v.every(x => Number.isInteger(toNum(x)))) c.note = `Only ${u.size} different values. If these are codes, change it to Category`;
+    return 'num';
   }
-  // If custom sep, just split
-  if (sep !== ',') return line.split(sep);
-  return result;
+  if (nums.length > .7 * v.length && !zero) { const bad = [...new Set(v.filter(x => toNum(x) == null))]; c.note = `Has text among the numbers (${bad.slice(0, 3).join(', ')}). Change it to Number to treat those as missing`; }
+  if (u.size > 30 || (u.size === v.length && n > 12)) { c.note = c.note || `${u.size} different texts, so it is left out`; return 'skip'; }
+  return 'cat';
 }
-
-// ── Column type helpers ───────────────────────────────────────────────────
-function isNumericCol(col) {
-  if (!DataStore.current) return false;
-  const vals = DataStore.current.map(r=>r[col]).filter(v=>v!=null);
-  if (vals.length === 0) return false;
-  const numOK = vals.filter(v=>!isNaN(+v)&&v!=='').length;
-  return numOK / vals.length > 0.8;
-}
-
-function getUniqueVals(col) {
-  if (!DataStore.current) return [];
-  return [...new Set(DataStore.current.map(r=>r[col]).filter(v=>v!=null&&v!==''))];
-}
-
-// Initialise with first sample dataset
-DataStore.load(Object.keys(SAMPLE_DATASETS)[0]);
+D.fromRows = function (rows, name, file, levels) {
+  if (rows.length < 2) throw new Error('The file needs a header row and at least one row of data.');
+  const w = Math.max(...rows.map(r => r.length)), seen = {}; let head = Array.from({ length: w }, (_, j) => String(rows[0][j] ?? '').trim() || `column_${j + 1}`); head = head.map(h => { seen[h] = (seen[h] || 0) + 1; return seen[h] > 1 ? `${h}_${seen[h]}` : h; });
+  const body = rows.slice(1), cols = head.map((nm, j) => ({ name: nm, raw: body.map(r => { const v = r[j] == null ? '' : String(r[j]).trim(); return NA.has(v.toLowerCase()) ? null : v; }) })).filter((c, j) => !(rows[0][j] == null || rows[0][j] === '') || c.raw.some(v => v != null));
+  const ragged = body.filter(r => r.length !== rows[0].length).length;
+  cols.forEach(c => { const l = levels && levels[c.name]; D.setType(c, l ? 'cat' : guess(c, body.length), l); });
+  return { name, file, n: body.length, cols, warn: ragged ? `${ragged} rows have more or fewer values than the header. Check the separator and any commas inside text.` : '' };
+};
+D.fromText = function (text, name, file, sep, levels) {
+  text = text.replace(/^\ufeff/, ''); sep = sep || D.sniff(text); let rows = D.parse(text, sep);
+  if (sep === ';' || sep === '\t') { // decimal commas, as saved by Excel in much of Europe
+    const cells = rows.slice(1).flat(); if (cells.some(v => /^-?\d+,(\d{1,2}|\d{4,})$/.test(v)) && !cells.some(v => /^-?\d+\.\d+$/.test(v))) rows = rows.map((r, i) => i ? r.map(v => /^-?\d+,\d+$/.test(v) ? v.replace(',', '.') : v) : r); }
+  if (rows[0].length < 2 && rows.length > 1 && /[,;\t|]/.test(text)) throw new Error('Only one column was found. Choose the separator that the file uses.');
+  const d = D.fromRows(rows, name, file, levels); d.sep = sep; return d;
+};
+D.col = (d, name) => d.cols.find(c => c.name === name);
+// Rows with a value in every named column; how many were left out, and why
+D.complete = function (d, names) { const cs = [...new Set(names)].map(n => D.col(d, n)), ix = []; for (let i = 0; i < d.n; i++) if (cs.every(c => c.val[i] != null)) ix.push(i); return { ix, n: ix.length, dropped: d.n - ix.length, why: cs.filter(c => c.missing).map(c => `${c.name} ${c.missing}`) }; };
+if (typeof module !== 'undefined') module.exports = D; root.Data = D;
+})(typeof window !== 'undefined' ? window : globalThis);

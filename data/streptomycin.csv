@@ -1,0 +1,108 @@
+arm,sex,condition,cavitation,xray_6m,improved,died
+Control,Male,Good,Yes,Considerable improvement,Yes,No
+Control,Female,Good,No,Moderate improvement,Yes,No
+Control,Female,Good,No,Moderate improvement,Yes,No
+Control,Male,Good,No,Moderate improvement,Yes,No
+Control,Female,Good,No,Moderate improvement,Yes,No
+Control,Male,Good,No,Considerable improvement,Yes,No
+Control,Female,Good,Yes,Moderate improvement,Yes,No
+Control,Male,Good,Yes,Moderate improvement,Yes,No
+Control,Female,Fair,Yes,Moderate improvement,Yes,No
+Control,Male,Fair,Yes,Moderate improvement,Yes,No
+Control,Female,Fair,No,Considerable improvement,Yes,No
+Control,Male,Fair,Yes,Moderate improvement,Yes,No
+Control,Female,Fair,Yes,Moderate improvement,Yes,No
+Control,Male,Fair,Yes,Moderate improvement,Yes,No
+Control,Female,Fair,Yes,Moderate improvement,Yes,No
+Control,Male,Fair,No,Considerable improvement,Yes,No
+Control,Female,Fair,No,Moderate improvement,Yes,No
+Control,Male,Fair,No,No change,No,No
+Control,Female,Fair,No,Moderate deterioration,No,No
+Control,Male,Fair,No,Moderate deterioration,No,No
+Control,Female,Fair,No,Moderate deterioration,No,No
+Control,Male,Fair,No,Moderate deterioration,No,No
+Control,Female,Fair,Yes,No change,No,No
+Control,Male,Fair,No,Moderate deterioration,No,No
+Control,Female,Fair,No,Moderate deterioration,No,No
+Control,Male,Fair,Yes,Moderate deterioration,No,No
+Control,Female,Fair,Yes,Moderate deterioration,No,No
+Control,Male,Fair,Yes,Moderate deterioration,No,No
+Control,Female,Poor,Yes,No change,No,No
+Control,Female,Poor,Yes,Moderate deterioration,No,No
+Control,Male,Poor,Yes,Moderate deterioration,No,No
+Control,Female,Poor,Yes,Moderate deterioration,No,No
+Control,Male,Poor,No,Considerable deterioration,No,No
+Control,Female,Poor,No,Considerable deterioration,No,No
+Control,Male,Poor,No,Considerable deterioration,No,No
+Control,Female,Poor,No,Considerable deterioration,No,No
+Control,Male,Poor,No,Death,No,Yes
+Control,Female,Poor,Yes,Considerable deterioration,No,No
+Control,Female,Poor,No,Death,No,Yes
+Control,Male,Poor,Yes,Considerable deterioration,No,No
+Control,Female,Poor,No,Death,No,Yes
+Control,Male,Poor,Yes,Death,No,Yes
+Control,Female,Poor,Yes,Death,No,Yes
+Control,Male,Poor,Yes,Death,No,Yes
+Control,Female,Poor,Yes,Death,No,Yes
+Control,Female,Poor,Yes,Death,No,Yes
+Control,Female,Poor,Yes,Death,No,Yes
+Control,Male,Poor,Yes,Death,No,Yes
+Control,Female,Poor,Yes,Death,No,Yes
+Control,Male,Poor,Yes,Death,No,Yes
+Control,Female,Poor,Yes,Death,No,Yes
+Control,Male,Poor,Yes,Death,No,Yes
+Streptomycin,Male,Good,No,Considerable improvement,Yes,No
+Streptomycin,Female,Good,No,Considerable improvement,Yes,No
+Streptomycin,Male,Good,No,Considerable improvement,Yes,No
+Streptomycin,Female,Good,No,Considerable improvement,Yes,No
+Streptomycin,Male,Good,No,Considerable improvement,Yes,No
+Streptomycin,Female,Good,No,Considerable improvement,Yes,No
+Streptomycin,Male,Good,No,Considerable improvement,Yes,No
+Streptomycin,Female,Good,No,Considerable improvement,Yes,No
+Streptomycin,Male,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Female,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Female,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Male,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Female,Fair,No,Moderate improvement,Yes,No
+Streptomycin,Male,Fair,No,Considerable deterioration,No,No
+Streptomycin,Female,Fair,No,Considerable deterioration,No,No
+Streptomycin,Male,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Female,Fair,No,Moderate improvement,Yes,No
+Streptomycin,Male,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Female,Fair,No,Moderate deterioration,No,No
+Streptomycin,Male,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Female,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Male,Fair,No,Moderate improvement,Yes,No
+Streptomycin,Female,Fair,No,Considerable improvement,Yes,No
+Streptomycin,Female,Fair,Yes,Considerable improvement,Yes,No
+Streptomycin,Female,Fair,Yes,Moderate improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Male,Poor,Yes,Moderate improvement,Yes,No
+Streptomycin,Male,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Death,No,Yes
+Streptomycin,Male,Poor,Yes,Moderate improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Male,Poor,Yes,Moderate deterioration,No,No
+Streptomycin,Male,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Male,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Death,No,Yes
+Streptomycin,Male,Poor,Yes,No change,No,No
+Streptomycin,Female,Poor,Yes,Moderate deterioration,No,No
+Streptomycin,Female,Poor,Yes,Moderate deterioration,No,No
+Streptomycin,Female,Poor,Yes,Considerable deterioration,No,No
+Streptomycin,Male,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Male,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Moderate improvement,Yes,No
+Streptomycin,Male,Poor,Yes,Considerable improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Moderate improvement,Yes,No
+Streptomycin,Male,Poor,Yes,Considerable deterioration,No,No
+Streptomycin,Female,Poor,Yes,Moderate improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Moderate deterioration,No,No
+Streptomycin,Female,Poor,Yes,Death,No,Yes
+Streptomycin,Male,Poor,Yes,No change,No,No
+Streptomycin,Female,Poor,Yes,Considerable deterioration,No,No
+Streptomycin,Male,Poor,Yes,Moderate improvement,Yes,No
+Streptomycin,Female,Poor,Yes,Considerable deterioration,No,No
+Streptomycin,Female,Poor,Yes,Death,No,Yes
+Streptomycin,Female,Poor,Yes,Considerable improvement,Yes,No

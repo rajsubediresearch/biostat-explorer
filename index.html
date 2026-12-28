@@ -1,184 +1,81 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BioStat Explorer</title>
-  <link rel="stylesheet" href="css/style.css">
-  <script src="js/plotly.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BioStat Explorer</title>
+<meta name="description" content="Biostatistics in the browser: Table 1, group comparisons and regression with plain-language results, checked against R. Data stay on your computer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231b64be'/><path d='M7 25V15h4v10zM14 25V8h4v17zM21 25v-7h4v7z' fill='white'/></svg>">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-<!-- ── Top Nav ──────────────────────────────────────────────────────────── -->
-<nav class="topnav">
-  <span class="brand">BioStat<span> Explorer</span></span>
-  <div class="nav-links">
-    <a data-tab="home">🏠 Home</a>
-    <a data-tab="data">📂 Data</a>
-    <a data-tab="analysis">📊 Analysis</a>
-    <a data-tab="plots">📈 Plots</a>
-  </div>
-  <a href="https://rajsubediresearch.github.io" target="_blank" class="nav-right">
-    Raj Subedi
-  </a>
-</nav>
-
-<!-- ── Page Wrap ────────────────────────────────────────────────────────── -->
-<div class="page-wrap">
-
-  <!-- ===== HOME ========================================================= -->
-  <div id="page-home" class="page" style="padding:1.5rem 2rem;max-width:900px;margin:0 auto;width:100%">
-    <div class="hero">
-      <h1>BioStat Explorer</h1>
-      <p>An interactive, browser-based biostatistics toolkit for education and research.
-         All computation runs locally in your browser — no server, no uploads, instant results.</p>
-    </div>
-    <div class="feature-grid">
-      <div class="feature-card" data-tab="data">
-        <div class="icon">📂</div>
-        <h3>Data</h3>
-        <p>Load built-in epidemiology or clinical trial datasets, or upload your own CSV / Excel file.</p>
-      </div>
-      <div class="feature-card" data-tab="analysis">
-        <div class="icon">📊</div>
-        <h3>Analysis</h3>
-        <p>Descriptive statistics, linear & logistic regression, t-test, and one-way ANOVA with Tukey post-hoc.</p>
-      </div>
-      <div class="feature-card" data-tab="plots">
-        <div class="icon">📈</div>
-        <h3>Plots</h3>
-        <p>Interactive histograms, density curves, boxplots, scatter plots, and bar charts with hover tooltips.</p>
-      </div>
-      <div class="feature-card" data-tab="analysis">
-        <div class="icon">🔬</div>
-        <h3>Diagnostics</h3>
-        <p>Full regression diagnostics: residual plots, Q-Q, Cook's D, Hosmer-Lemeshow, and calibration plots.</p>
-      </div>
-      <div class="feature-card" data-tab="analysis">
-        <div class="icon">🌲</div>
-        <h3>Forest Plots</h3>
-        <p>Coefficient and odds ratio forest plots with 95% CI and significance coloring.</p>
-      </div>
-      <div class="feature-card" data-tab="analysis">
-        <div class="icon">📝</div>
-        <h3>Interpretation</h3>
-        <p>Auto-generated plain-language result interpretation for every analysis.</p>
-      </div>
-    </div>
-    <div class="card" style="margin-top:1rem">
-      <div class="card-header">📦 Built-in Sample Datasets</div>
-      <div class="card-body">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
-          <div>
-            <div class="fw-600 mb-1">Epidemiology Dataset <span class="tag">n = 300</span></div>
-            <div class="text-muted small">Age, sex, BMI, smoking, vaccination status, SBP, disease outcome, severity, transport mode. Suitable for logistic, linear, ordinal, ANOVA.</div>
-          </div>
-          <div>
-            <div class="fw-600 mb-1">Clinical Trial Dataset <span class="tag">n = 250</span></div>
-            <div class="text-muted small">Treatment arm, age, weight, cholesterol, BP change, recovery status, outcome category. Suitable for t-test, ANOVA, logistic regression.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="alert alert-warning" style="margin-top:1rem;font-size:0.83rem">
-      ⚠️ <strong>Statistical associations only.</strong> All results are for educational purposes.
-      Causal interpretation requires careful consideration of study design, confounding, and biological plausibility.
-    </div>
-  </div>
-
-  <!-- ===== DATA ========================================================= -->
-  <div id="page-data" class="page" style="width:100%">
-    <div class="page-wrap" style="padding-top:0">
-      <!-- sidebar -->
-      <div class="sidebar">
-        <div class="sb-section">
-          <div class="sb-title">Data Source</div>
-          <div class="radio-group">
-            <label><input type="radio" name="data-src" value="sample" checked onchange="handleDataSourceChange()"> Use sample dataset</label>
-            <label><input type="radio" name="data-src" value="upload" onchange="handleDataSourceChange()"> Upload my own</label>
-          </div>
-        </div>
-        <div id="sample-select-wrap">
-          <label>Choose dataset</label>
-          <div class="select-wrap">
-            <select id="sample-select" onchange="handleSampleChange()">
-              <option>Epidemiology Dataset (n=300)</option>
-              <option>Clinical Trial Dataset (n=250)</option>
-            </select>
-          </div>
-        </div>
-        <div id="upload-wrap" class="hidden">
-          <label>Upload CSV or TXT</label>
-          <div class="upload-zone" onclick="document.getElementById('file-input').click()">
-            <input type="file" id="file-input" accept=".csv,.txt" onchange="handleFileUpload(event)">
-            📁 Click to browse
-            <div id="upload-filename" class="small mt-1 text-muted"></div>
-          </div>
-          <label>Separator</label>
-          <div class="select-wrap">
-            <select id="csv-sep" onchange="reparseUpload()">
-              <option value=",">, (comma)</option>
-              <option value="&#9;">⇥ (tab)</option>
-              <option value=";">; (semicolon)</option>
-            </select>
-          </div>
-        </div>
-        <hr>
-        <div id="data-info" style="font-size:0.82rem;line-height:1.8"></div>
-      </div>
-      <!-- main -->
-      <div class="main-content">
-        <div class="card">
-          <div class="card-header">📋 Data Preview</div>
-          <div id="data-table-wrap" class="card-body" style="padding:0"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===== ANALYSIS ===================================================== -->
-  <div id="page-analysis" class="page" style="width:100%">
-    <div class="page-wrap" style="padding-top:0">
-      <!-- sidebar -->
-      <div class="sidebar" id="analysis-sidebar"></div>
-      <!-- main -->
-      <div class="main-content">
-        <div id="analysis-result">
-          <div class="alert alert-info">
-            Select a statistical method and variables in the sidebar, then click <strong>▶ Run Analysis</strong>.
-          </div>
-        </div>
-        <div id="analysis-diag"></div>
-        <div id="analysis-forest"></div>
-        <div id="analysis-plot-wrap"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===== PLOTS ======================================================== -->
-  <div id="page-plots" class="page" style="width:100%">
-    <div class="page-wrap" style="padding-top:0">
-      <!-- sidebar -->
-      <div class="sidebar" id="plot-sidebar"></div>
-      <!-- main -->
-      <div class="main-content">
-        <div class="card">
-          <div class="card-header">📊 Visualization</div>
-          <div class="card-body">
-            <div id="explore-plot" style="min-height:420px"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</div><!-- /page-wrap -->
-
-<!-- ── Scripts ─────────────────────────────────────────────────────────── -->
-<script src="js/stats.js"></script>
-<script src="js/data.js"></script>
-<script src="js/plots.js"></script>
-<script src="js/app.js"></script>
-
+<header>
+  <a class="brand" href="#data">BioStat Explorer</a>
+  <nav aria-label="Pages">
+    <a href="#data">Data</a><a href="#table1">Table 1</a><a href="#analyse">Analyse</a><a href="#plots">Plots</a><a href="#guide">Guide</a>
+  </nav>
+  <span class="now" id="now"></span>
+</header>
+<main>
+  <section id="page-data" class="page"></section>
+  <section id="page-table1" class="page split"></section>
+  <section id="page-analyse" class="page split"></section>
+  <section id="page-plots" class="page split"></section>
+  <section id="page-guide" class="page prose">
+    <h1>Guide</h1>
+    <h2>Four steps</h2>
+    <ol>
+      <li><b>Data.</b> Upload a CSV or Excel file, or pick an example. Check that each column has the right type and that categories are in a sensible order. The first group is the reference.</li>
+      <li><b>Table 1.</b> Describe your sample, overall or by group.</li>
+      <li><b>Analyse.</b> Choose the outcome and the main predictor. Only methods that suit those two variables are offered.</li>
+      <li><b>Read the sentences first,</b> then the warnings, the tables and the checks. The R code at the bottom repeats the analysis.</li>
+    </ol>
+    <p>Your data stay on this computer. Nothing is uploaded.</p>
+    <h2>Which method?</h2>
+    <table>
+      <thead><tr><th>Outcome</th><th>Predictor</th><th>Without adjustment</th><th>With adjustment</th></tr></thead>
+      <tbody>
+        <tr><td>Number</td><td>Two groups</td><td>t-test, Mann–Whitney</td><td>Linear regression</td></tr>
+        <tr><td>Number</td><td>Three or more groups</td><td>ANOVA, Kruskal–Wallis</td><td>Linear regression</td></tr>
+        <tr><td>Number</td><td>Number</td><td>Correlation</td><td>Linear regression</td></tr>
+        <tr><td>Number, measured twice</td><td>Same people</td><td>Paired t-test, signed-rank</td><td></td></tr>
+        <tr><td>Yes or no</td><td>Groups</td><td>Chi-square, risk ratio</td><td>Logistic regression, risk ratios</td></tr>
+        <tr><td>Count or rate</td><td>Any</td><td colspan="2">Poisson or negative binomial regression</td></tr>
+        <tr><td>Ordered categories</td><td>Any</td><td colspan="2">Ordinal regression</td></tr>
+        <tr><td>Unordered categories</td><td>Any</td><td>Chi-square</td><td>Multinomial regression</td></tr>
+      </tbody>
+    </table>
+    <h2>Reading the results</h2>
+    <p><b>Confidence interval.</b> The range of values that fit the data reasonably well. Look at both ends: would each lead to the same conclusion? A wide interval means the data cannot say much.</p>
+    <p><b>p-value.</b> How surprising the data would be if there were no difference at all. It is not the chance that the finding is wrong. A large p-value does not show that there is no difference.</p>
+    <p><b>Risk ratio and odds ratio.</b> If 40 of 100 exposed and 20 of 100 unexposed people fall ill, the risk ratio is 2.0 but the odds ratio is 2.7. They are close only when the outcome is rare.</p>
+    <p><b>Adjusting.</b> Adjust for variables that affect both the predictor and the outcome. Do not adjust for something that happens because of the predictor. Which is which comes from subject knowledge, not from p-values; a <a href="https://rajsubediresearch.github.io/dag-builder/">causal diagram</a> helps.</p>
+    <p>These methods describe associations. Whether an association is causal depends on how the study was done.</p>
+    <h2>How it works</h2>
+    <ul>
+      <li>Rows with a missing value in any variable you use are left out, and the number is shown.</li>
+      <li>Intervals and tests for logistic, count, ordinal and multinomial models are Wald type; “overall” p-values are likelihood-ratio tests (F tests in linear regression).</li>
+      <li>Risk ratios come from Poisson regression with robust standard errors.</li>
+      <li>Multinomial models are fitted as one model, not as separate logistic regressions.</li>
+      <li>Every method is tested against R on the example data.</li>
+      <li>Not covered: survey weights, repeated measurements beyond pairs, survival analysis, interactions, imputation of missing values. Use R for those.</li>
+    </ul>
+    <h2>Example data</h2>
+    <ul id="sources"></ul>
+    <h2>References</h2>
+    <ul>
+      <li>Zou G. A modified Poisson regression approach to prospective studies with binary data. <i>Am J Epidemiol</i> 2004;159:702–6. <a href="https://doi.org/10.1093/aje/kwh090">doi:10.1093/aje/kwh090</a></li>
+      <li>Greenland S, Senn SJ, Rothman KJ, et al. Statistical tests, P values, confidence intervals, and power: a guide to misinterpretations. <i>Eur J Epidemiol</i> 2016;31:337–50. <a href="https://doi.org/10.1007/s10654-016-0149-3">doi:10.1007/s10654-016-0149-3</a></li>
+    </ul>
+    <p class="soft">Version 2.0.0. By <a href="https://rajsubediresearch.github.io">Raj Kumar Subedi</a>. <a href="https://github.com/rajsubediresearch/biostat-explorer">Code</a></p>
+  </section>
+</main>
+<script src="js/vendor/plotly-cartesian.min.js" defer></script>
+<script src="js/stats.js" defer></script>
+<script src="js/data.js" defer></script>
+<script src="js/methods.js" defer></script>
+<script src="js/plots.js" defer></script>
+<script src="js/examples.js" defer></script>
+<script src="js/app.js" defer></script>
 </body>
 </html>

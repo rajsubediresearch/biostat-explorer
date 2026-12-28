@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it.
+title: BioStat Explorer
+type: software
+version: 2.0.0
+date-released: 2026-12-28
+authors:
+  - family-names: Subedi
+    given-names: Raj Kumar
+    affiliation: School of Public Health, Georgia State University
+    orcid: https://orcid.org/0000-0002-9173-4063
+doi: 10.5281/zenodo.20148663
+url: https://rajsubediresearch.github.io/biostat-explorer/
+repository-code: https://github.com/rajsubediresearch/biostat-explorer
+license: MIT
